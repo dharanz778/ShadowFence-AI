@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 
@@ -14,6 +15,8 @@ def _parse_float(env_name: str, default: float, *, minimum: float, maximum: floa
         value = float(raw)
     except ValueError as exc:
         raise ValueError(f"{env_name} must be a float, got {raw!r}") from exc
+    if not math.isfinite(value):
+        raise ValueError(f"{env_name} must be a finite float, got {raw!r}")
     if value < minimum or (maximum is not None and value > maximum):
         bound = f"[{minimum}, {maximum}]" if maximum is not None else f">= {minimum}"
         raise ValueError(f"{env_name} must be in {bound}, got {value}")

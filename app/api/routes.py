@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.firewall.engine import FirewallEngine
 from app.gateway.downstream import DownstreamClient, DownstreamError
 from app.schemas.firewall import FirewallVerdict, PromptRequest
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -62,7 +66,8 @@ async def proxy_prompt(
     try:
         downstream_reply = await downstream.generate_response(payload.prompt, verdict.language)
     except DownstreamError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("Downstream request failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Upstream AI service error.") from exc
 
     response.headers["X-ShadowFence-Forwarded"] = "true"
     return FirewallVerdict(

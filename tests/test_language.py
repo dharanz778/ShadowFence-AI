@@ -33,3 +33,24 @@ def test_detect_mixed_tamil_and_hindi() -> None:
 
 def test_detect_unknown_for_symbols() -> None:
     assert detect_language("12345 !!! $$$") == "unknown"
+
+
+def test_no_duplicate_lexicon_entries() -> None:
+    import ast
+    from pathlib import Path
+
+    source = Path("app/firewall/language.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    checked: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name in {"_TANGLISH_LEXICON", "_HINGLISH_LEXICON"}:
+                assert isinstance(node.value, ast.Call) and len(node.value.args) == 1
+                set_node = node.value.args[0]
+                assert isinstance(set_node, ast.Set)
+                words = [elt.value for elt in set_node.elts if isinstance(elt, ast.Constant) and isinstance(elt.value, str)]
+                duplicates = sorted({w for w in words if words.count(w) > 1})
+                assert duplicates == [], f"Duplicate entries in {name}: {duplicates}"
+                checked.add(name)
+    assert checked == {"_TANGLISH_LEXICON", "_HINGLISH_LEXICON"}

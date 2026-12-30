@@ -93,10 +93,10 @@ Example response (`200 OK`):
 ```json
 {
   "status": "BLOCKED",
-  "threat_score": 1.0,
+  "threat_score": 0.99,
   "threat_type": "system_prompt_extraction",
   "language": "en",
-  "reason": "Blocked (score 1.00 >= threshold 0.70): Attempt to reveal or dump the system prompt or hidden instructions."
+  "reason": "Blocked (score 0.99 >= threshold 0.70): Attempt to reveal or dump the system prompt or hidden instructions."
 }
 ```
 

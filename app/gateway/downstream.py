@@ -50,7 +50,11 @@ class DownstreamClient:
         except httpx.HTTPError as exc:
             raise DownstreamError(f"Upstream AI request failed: {exc}") from exc
 
-        return _extract_text(resp.json(), resp.text)
+        try:
+            payload = resp.json()
+        except ValueError:
+            return resp.text.strip()
+        return _extract_text(payload, resp.text)
 
 
 def _extract_text(payload: Any, fallback: str) -> str:

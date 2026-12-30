@@ -129,7 +129,6 @@ _TANGLISH_LEXICON = frozenset(
         "vidhigalai",
         "vithigalai",
         "meeri",
-        "maari",
         "nadanthuko",
         "nadanthukko",
         "irukura",

@@ -19,7 +19,7 @@ def normalize_text(text: str) -> str:
     """Normalize Unicode, remove invisible/control characters, and collapse whitespace."""
     normalized = unicodedata.normalize("NFKC", text)
     normalized = _INVISIBLE_CHARS_RE.sub("", normalized)
-    normalized = _CONTROL_CHARS_RE.sub(" ", normalized)
+    normalized = _CONTROL_CHARS_RE.sub("", normalized)
     normalized = _WHITESPACE_RE.sub(" ", normalized).strip()
     return normalized
 

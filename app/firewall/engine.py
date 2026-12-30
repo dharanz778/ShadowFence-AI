@@ -38,12 +38,13 @@ class FirewallEngine:
                 reason="No threat patterns detected.",
             )
 
-        # Combine rule weights: strongest match + diminishing contribution per extra match.
+        # Combine rule weights via noisy-OR: 1 - prod(1 - w_i), clamped to [0.0, 1.0].
         sorted_matches = sorted(matched, key=lambda r: r.weight, reverse=True)
-        score = sorted_matches[0].weight
-        for extra in sorted_matches[1:]:
-            score += 0.08 * extra.weight
-        threat_score = round(min(1.0, score), 2)
+        miss_probability = 1.0
+        for rule in sorted_matches:
+            clamped_weight = min(1.0, max(0.0, rule.weight))
+            miss_probability *= 1.0 - clamped_weight
+        threat_score = round(min(1.0, max(0.0, 1.0 - miss_probability)), 2)
 
         # Determine dominant threat category by summed weight (tie-broken by max single weight).
         category_totals: dict[ThreatType, float] = defaultdict(float)

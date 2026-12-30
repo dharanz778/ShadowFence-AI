@@ -101,3 +101,34 @@ def test_empty_prompt_rejected_with_422() -> None:
     client = TestClient(create_app(Settings(block_threshold=0.7)))
     response = client.post("/inspect", json={"prompt": ""})
     assert response.status_code == 422
+
+
+def test_whitespace_only_prompt_rejected_with_422() -> None:
+    spy = SpyDownstreamClient()
+    client = TestClient(create_app(Settings(block_threshold=0.7), downstream_client=spy))
+
+    for blank in ("   ", "\n\t  \r\n"):
+        inspect_resp = client.post("/inspect", json={"prompt": blank})
+        assert inspect_resp.status_code == 422
+        proxy_resp = client.post("/proxy", json={"prompt": blank})
+        assert proxy_resp.status_code == 422
+
+    assert spy.calls == []
+
+
+def test_proxy_sanitizes_502_error_and_logs_internal_detail(caplog) -> None:
+    from app.gateway.downstream import DownstreamError
+
+    class FailingDownstreamClient(DownstreamClient):
+        async def generate_response(self, prompt: str, language: str = "en") -> str:
+            raise DownstreamError("ConnectError to https://secret-internal.host:9443/v1")
+
+    client = TestClient(create_app(Settings(block_threshold=0.7), downstream_client=FailingDownstreamClient()))
+    with caplog.at_level("WARNING"):
+        response = client.post("/proxy", json={"prompt": "Hello, explain recursion."})
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Upstream AI service error."}
+    assert "secret-internal.host" not in response.text
+    assert "9443" not in response.text
+    assert "secret-internal.host" in caplog.text

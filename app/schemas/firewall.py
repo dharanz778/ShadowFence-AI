@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 VerdictStatus = Literal["SAFE", "BLOCKED"]
 
@@ -30,6 +30,14 @@ class PromptRequest(BaseModel):
         default=None,
         description="Optional request metadata (accepted for gateway compatibility; ignored by rules).",
     )
+
+    @field_validator("prompt")
+    @classmethod
+    def reject_blank_prompt(cls, value: str) -> str:
+        """Reject prompts containing only whitespace without mutating valid inputs."""
+        if not value.strip():
+            raise ValueError("prompt must not be empty or whitespace only.")
+        return value
 
 
 class FirewallVerdict(BaseModel):
